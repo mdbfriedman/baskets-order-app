@@ -4284,7 +4284,7 @@
             var name = toShortDisplayName(item.product);
             if (item.quantityIndividual) name = item.quantityIndividual + ' ' + name;
             if (item.specialInstructions) name += ' (' + item.specialInstructions + ')';
-         var qtyCell = (qty === 1 && countInName) ? '' : (qty + ' x');
+            var qtyCell = qty + ' x';
             frag += '<tr><td class="q">' + qtyCell + '</td><td>' + e(name) + '</td><td class="addr">' + e(order.address || '') + '</td></tr>';
           });
         });
