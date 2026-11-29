@@ -4302,7 +4302,11 @@
         } else {
           app.openAndPrintHtml('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' + frag + '</body></html>');
         }
-      },  
+      },
+      printDayExportSheet: function() {
+        if (app.getOrdersForDate(app.selectedDate).length === 0) { alert('No orders to export'); return; }
+        app.openAndPrintHtml('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' + app.buildKioskDaySheetHtml(app.selectedDate) + '</body></html>');
+      },
       render: function() {
         var appDiv = document.getElementById('app');
 
@@ -4385,8 +4389,8 @@
         }
         if (categorizedTotals.length > 0) {
           html += kiosk
-            ? '<div class="action-buttons"><button class="print-btn" onclick="app.kioskPrintDaySheet()">↓ Export Day</button></div>'
-            : '<div class="action-buttons"><button class="print-btn" onclick="app.shareDayExportPdf()" title="Categorized PDF of this day&#39;s totals">↓ Export Day</button></div>';
+            ? '<div class="action-buttons"><button class="print-btn" onclick="app.kioskPrintDaySheet()">🖨️ Export Day</button></div>'
+            : '<div class="action-buttons"><button class="print-btn" onclick="app.printDayExportSheet()" title="Categorized PDF of this day&#39;s totals">🖨️ Export Day</button></div>';
         }
         if (dayOrders.length > 0) {
           html += '<div class="action-buttons"><button class="print-btn" onclick="app.printDeliveryPrep()">🖨️ Print Delivery Prep</button></div>';
