@@ -4261,6 +4261,48 @@
         app.kioskShowAndPrint(app.buildKioskDaySheetHtml(app.selectedDate));
       },
 
+         // Kitchen prep sheet: one line per item, quantity first, with address.
+      // Same data the dashboard uses, so it matches what's on screen.
+      buildDeliveryPrepHtml: function(date) {
+        var e = app.escHtml;
+        var dayOrders = app.getOrdersForDate(date);
+        var frag = '<style>' +
+          'body{font-family:Arial,sans-serif;margin:0}' +
+          'h1{font-size:20px;margin:0 0 4px}' +
+          '.sub{font-size:13px;color:#444;margin:0 0 10px}' +
+          'table{width:100%;border-collapse:collapse}' +
+          'td{padding:6px 4px;border-bottom:1px solid #999;font-size:15px;vertical-align:top}' +
+          '.q{width:60px;font-weight:bold;text-align:right;padding-right:12px;white-space:nowrap}' +
+          '.addr{width:34%;font-weight:bold}' +
+          '</style>';
+        frag += '<h1>Delivery Prep</h1><div class="sub">' + e(app.formatDateDisplay(date)) + '</div><table>';
+        dayOrders.forEach(function(order) {
+          if (!order.items) return;
+          order.items.forEach(function(item) {
+            var qty = parseInt(item.quantity, 10);
+            if (isNaN(qty) || qty < 1) qty = 1;
+            var name = toShortDisplayName(item.product);
+            if (item.quantityIndividual) name = item.quantityIndividual + ' ' + name;
+            if (item.specialInstructions) name += ' (' + item.specialInstructions + ')';
+            // Count already in the name ("16 cups") and qty 1: don't show "1 x".
+            var countInName = /\d+\s*cups?\b/i.test(name) || /-\s*\d+\s*$/.test(name);
+            var qtyCell = (qty === 1 && countInName) ? '' : (qty + ' x');
+            frag += '<tr><td class="q">' + qtyCell + '</td><td>' + e(name) + '</td><td class="addr">' + e(order.address || '') + '</td></tr>';
+          });
+        });
+        frag += '</table>';
+        return frag;
+      },
+
+      printDeliveryPrep: function() {
+        if (app.getOrdersForDate(app.selectedDate).length === 0) { alert('No orders for this date'); return; }
+        var frag = app.buildDeliveryPrepHtml(app.selectedDate);
+        if (app.isKiosk()) {
+          app.kioskShowAndPrint(frag);
+        } else {
+          app.openAndPrintHtml('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' + frag + '</body></html>');
+        }
+      },  
       render: function() {
         var appDiv = document.getElementById('app');
 
@@ -4345,6 +4387,9 @@
           html += kiosk
             ? '<div class="action-buttons"><button class="print-btn" onclick="app.kioskPrintDaySheet()">↓ Export Day</button></div>'
             : '<div class="action-buttons"><button class="print-btn" onclick="app.shareDayExportPdf()" title="Categorized PDF of this day&#39;s totals">↓ Export Day</button></div>';
+        }
+        if (dayOrders.length > 0) {
+          html += '<div class="action-buttons"><button class="print-btn" onclick="app.printDeliveryPrep()">🖨️ Print Delivery Prep</button></div>';
         }
 
         // Product Totals box now groups by the same Fruit/Salad/Smoothies
