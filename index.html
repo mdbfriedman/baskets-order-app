@@ -4389,8 +4389,8 @@
         }
         if (categorizedTotals.length > 0) {
           html += kiosk
-            ? '<div class="action-buttons"><button class="print-btn" onclick="app.kioskPrintDaySheet()">🖨️ Export Day</button></div>'
-            : '<div class="action-buttons"><button class="print-btn" onclick="app.printDayExportSheet()" title="Categorized PDF of this day&#39;s totals">🖨️ Export Day</button></div>';
+            ? '<div class="action-buttons"><button class="print-btn" onclick="app.kioskPrintDaySheet()">🖨️ Today's Orders</button></div>'
+            : '<div class="action-buttons"><button class="print-btn" onclick="app.printDayExportSheet()" title="Categorized PDF of this day&#39;s totals">🖨️ Today's Orders</button></div>';
         }
         if (dayOrders.length > 0) {
           html += '<div class="action-buttons"><button class="print-btn" onclick="app.printDeliveryPrep()">🖨️ Print Delivery Prep</button></div>';
