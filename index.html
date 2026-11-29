@@ -4284,9 +4284,7 @@
             var name = toShortDisplayName(item.product);
             if (item.quantityIndividual) name = item.quantityIndividual + ' ' + name;
             if (item.specialInstructions) name += ' (' + item.specialInstructions + ')';
-            // Count already in the name ("16 cups") and qty 1: don't show "1 x".
-            var countInName = /\d+\s*cups?\b/i.test(name) || /-\s*\d+\s*$/.test(name);
-            var qtyCell = (qty === 1 && countInName) ? '' : (qty + ' x');
+         var qtyCell = (qty === 1 && countInName) ? '' : (qty + ' x');
             frag += '<tr><td class="q">' + qtyCell + '</td><td>' + e(name) + '</td><td class="addr">' + e(order.address || '') + '</td></tr>';
           });
         });
