@@ -558,7 +558,16 @@
       });
       return out;
     })();
-
+    
+// Removes the "Fruit Type: ...; Quantity: N;" text the sheet sync adds, so only real notes show.
+function cleanInstructions(text) {
+  return String(text || '')
+    .replace(/\(?\s*Fruit Type:[^;)]*;?\s*\)?/gi, '')
+    .replace(/Quantity:\s*\d+;?\)?/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
     var app = {
       orders: [],
       products: [],
@@ -875,10 +884,13 @@
           // Totals, the Export Day PDF -- sees the real SKU regardless of
           // whether it was typed that way on the sheet or via Add Order.
           app.orders.forEach(function(order) {
-            if (order.items) {
-              order.items.forEach(function(item) { item.product = resolveProductAlias(item.product); });
-            }
-          });
+      if (order.items) {
+        order.items.forEach(function(item) {
+          item.product = resolveProductAlias(cleanInstructions(item.product));
+          item.specialInstructions = cleanInstructions(item.specialInstructions);
+        });
+      }
+    });
 
           if (app.orders.length === 0) {
             app.error = 'No orders found.';
