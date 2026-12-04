@@ -559,9 +559,10 @@
       return out;
     })();
     
-// Removes the "Fruit Type: ...; Quantity: N;" text the sheet sync adds, so only real notes show.
+// Removes the "Fruit Type: ...; Quantity: N;" and "Size/Packaging" text the sheet sync adds, so only real notes show.
 function cleanInstructions(text) {
   return String(text || '')
+    .replace(/\(?\s*Size:[^;)]*;?\s*(Packaging:[^;)]*;?\s*)?\)?/gi, '')
     .replace(/\(?\s*Fruit Type:[^;)]*;?\s*\)?/gi, '')
     .replace(/Quantity:\s*\d+;?\)?/gi, '')
     .replace(/\(\s*\)/g, '')
