@@ -4277,7 +4277,9 @@
           '</style>';
         frag += '<h1>Delivery Prep</h1><div class="sub">' + e(app.formatDateDisplay(date)) + '</div><table>';
         dayOrders.forEach(function(order) {
-          if (!order.items) return;
+                    if (!order.items) return;
+          // Pickups don't go on the delivery prep list.
+          if ((order.pickupOrDelivery || '').toLowerCase() === 'pickup') return;
           order.items.forEach(function(item) {
             var qty = parseInt(item.quantity, 10);
             if (isNaN(qty) || qty < 1) qty = 1;
