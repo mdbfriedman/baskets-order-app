@@ -4658,5 +4658,10 @@ function cleanInstructions(text) {
       }).catch(function() { /* no autocomplete this session, form still usable */ });
     }
   </script>
+ <style>
+  #refresh-fab { position: fixed; right: 12px; bottom: 12px; z-index: 9999; background: #333; color: #fff; border: none; border-radius: 24px; padding: 10px 16px; font-size: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: pointer; }
+  @media print { #refresh-fab { display: none !important; } }
+</style>
+<button id="refresh-fab" onclick="location.reload()">⟳ Refresh</button> 
 </body>
 </html>
