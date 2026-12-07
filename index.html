@@ -4658,10 +4658,10 @@ function cleanInstructions(text) {
       }).catch(function() { /* no autocomplete this session, form still usable */ });
     }
   </script>
- <style>
-  #refresh-fab { position: fixed; right: 12px; bottom: 12px; z-index: 9999; background: #333; color: #fff; border: none; border-radius: 24px; padding: 10px 16px; font-size: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: pointer; }
+  <style>
+  #refresh-fab { position: fixed; top: 8px; right: 8px; z-index: 9999; background: #333; color: #fff; border: none; border-radius: 16px; padding: 6px 10px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.3); cursor: pointer; opacity: 0.85; }
   @media print { #refresh-fab { display: none !important; } }
 </style>
-<button id="refresh-fab" onclick="location.reload()">⟳ Refresh</button> 
+<button id="refresh-fab" onclick="location.reload()">⟳</button>
 </body>
 </html>
