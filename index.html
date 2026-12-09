@@ -40,7 +40,13 @@
     .header { background: #FFFDF9; padding: 20px; border-bottom: 1px solid #ECDFCD; box-shadow: none; }
     .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
     h1 { font-family: 'Spectral', serif; font-size: 24px; font-weight: 600; margin-bottom: 5px; }
-    .subtitle { color: #8A7A68; font-size: 14px; }
+    .subtitle { color: #6B5C4E; font-size: 14px; }
+    /* Compact one-line header (Dec 9, 2026) -- was two lines plus 40px of
+       padding, pushing everything else down on a phone. */
+    .header { position: relative; padding: 10px 0; }
+    .header .container { padding-top: 0; padding-bottom: 0; padding-right: 64px; }
+    .header h1 { font-size: 20px; margin-bottom: 0; line-height: 1.3; }
+    .header .subtitle { display: none; }
     .auth-box { background: #FFFDF9; border: 1px solid #ECDFCD; border-radius: 14px; padding: 30px; max-width: 500px; margin: 40px auto; box-shadow: none; }
     .auth-box h2 { font-family: 'Spectral', serif; font-size: 20px; margin-bottom: 10px; }
     textarea { width: 100%; height: 150px; border: 1px solid #ECDFCD; border-radius: 10px; padding: 10px; font-family: monospace; font-size: 12px; margin-bottom: 15px; background: #FFFDF9; color: #2B241F; }
@@ -84,7 +90,7 @@
     .prep-row .nm .ins { color: #dc2626; }
     .prep-row .q { font-size: 20px; font-weight: 700; min-width: 30px; text-align: right; color: #2B241F; }
     .prep-row .q.multi, .prep-cell .n.multi { color: #C76A45; }
-    .prep-row .chev { color: #8A7A68; font-size: 18px; width: 12px; text-align: center; }
+    .prep-row .chev { color: #6B5C4E; font-size: 18px; width: 12px; text-align: center; }
     .prep-salad { display: grid; grid-template-columns: minmax(0,1fr) 52px 52px 52px 12px; column-gap: 4px; }
     .prep-salad-head { font-size: 12px; font-weight: 600; color: #6B5C4E; background: #FBF3E7; padding: 6px 12px 6px 14px; border-top: 1px solid #ECDFCD; align-items: center; }
     .prep-salad-head span:not(:first-child) { text-align: center; }
@@ -102,13 +108,13 @@
     .order-item { border-bottom: 1px solid #ECDFCD; padding: 20px; }
     .order-item:last-child { border-bottom: none; }
     .order-name { font-weight: 600; font-size: 16px; }
-    .order-address { font-size: 13px; color: #8A7A68; margin-top: 3px; }
+    .order-address { font-size: 13px; color: #6B5C4E; margin-top: 3px; }
     .order-items { background: #FBF3E7; border-radius: 10px; padding: 12px; font-size: 13px; margin-top: 15px; }
     .order-items div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #ECDFCD; }
     .order-items div:last-child { border-bottom: none; }
     .order-note { background: #FBF3E7; border-left: 3px solid #C76A45; padding: 10px; margin-top: 10px; font-size: 13px; color: #4A3E33; border-radius: 6px; }
-    .loading { text-align: center; padding: 20px; color: #8A7A68; }
-    .empty-state { text-align: center; padding: 40px; color: #8A7A68; }
+    .loading { text-align: center; padding: 20px; color: #6B5C4E; }
+    .empty-state { text-align: center; padding: 40px; color: #6B5C4E; }
     body.kiosk-printing > .header, body.kiosk-printing > #app { display: none !important; }
     body.kiosk-printing { background: #fff; }
   </style>
@@ -119,6 +125,7 @@
       <h1>Baskets by Blimi</h1>
       <p class="subtitle">Order Management</p>
     </div>
+    <button id="refresh-fab" onclick="location.reload()" title="Refresh" aria-label="Refresh">⟳</button>
   </div>
   <div class="container" id="app"></div>
 
@@ -2548,7 +2555,9 @@ function cleanInstructions(text) {
         if (!statusEl) {
           statusEl = document.createElement('div');
           statusEl.id = 'blob-download-status';
-          statusEl.style.cssText = 'position:fixed;left:0;right:0;bottom:0;background:#111827;color:#fff;padding:12px 16px;font-family:sans-serif;font-size:14px;text-align:center;z-index:99999;box-shadow:0 -2px 8px rgba(0,0,0,0.2)';
+          // Compact floating card (Dec 9, 2026) instead of a full-width bar
+          // across the bottom. Same intent:// download link and fallback.
+          statusEl.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:0 auto;background:#2B241F;color:#fff;padding:8px 8px 8px 14px;border-radius:14px;font-family:Karla,sans-serif;font-size:14px;z-index:99999;box-shadow:0 4px 16px rgba(0,0,0,0.25)';
           document.body.appendChild(statusEl);
         }
         statusEl.innerHTML = 'Preparing ' + safeFilename + '&hellip;';
@@ -2568,10 +2577,17 @@ function cleanInstructions(text) {
             : url;
           var safeIntentAttr = intentUrl.replace(/"/g, '&quot;');
           var safeUrlAttr = url.replace(/"/g, '&quot;');
+          // One row: what's ready, the download button, and a close button;
+          // the fallback link in small type underneath. Tapping Download
+          // clears the card a few seconds later, once the hand-off to Chrome
+          // has started -- it never disappears before you've tapped it.
           statusEl.innerHTML =
-            '<div style="margin-bottom:8px">' + safeFilename + ' is ready.</div>' +
-            '<a href="' + safeIntentAttr + '" style="display:inline-block;background:#2B241F;color:#fff;padding:10px 22px;border-radius:6px;text-decoration:none;font-weight:bold">↓ Tap to download</a>' +
-            '<div style="margin-top:8px;font-size:12px">Trouble downloading? <a href="' + safeUrlAttr + '" style="color:#93c5fd">Try this link instead.</a> <button type="button" onclick="document.getElementById(\'blob-download-status\').remove()" style="margin-left:8px;background:#374151;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer">&times;</button></div>';
+            '<div style="display:flex;align-items:center;gap:8px">' +
+              '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + safeFilename.replace(/"/g, '&quot;') + '">✓ ' + safeFilename + '</span>' +
+              '<a href="' + safeIntentAttr + '" onclick="setTimeout(function(){var el=document.getElementById(\'blob-download-status\');if(el)el.remove();},4000)" style="flex-shrink:0;background:#C76A45;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:bold;white-space:nowrap">↓ Download</a>' +
+              '<button type="button" aria-label="Close" onclick="document.getElementById(\'blob-download-status\').remove()" style="flex-shrink:0;width:40px;height:40px;margin:0;padding:0;background:transparent;color:#fff;border:none;border-radius:10px;font-size:20px;cursor:pointer">&times;</button>' +
+            '</div>' +
+            '<div style="font-size:12px;margin-top:2px;color:#D8CBB8">Trouble downloading? <a href="' + safeUrlAttr + '" style="color:#F4B08F">Try this link instead.</a></div>';
         }).catch(function(e) {
           statusEl.innerHTML = 'Couldn’t prepare the download: ' + (e && e.message ? e.message.replace(/</g, '&lt;') : 'unknown error') + ' <button type="button" onclick="document.getElementById(\'blob-download-status\').remove()" style="margin-left:8px;background:#374151;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer">&times;</button>';
         });
@@ -4784,7 +4800,7 @@ function cleanInstructions(text) {
             var isHighlighted = !!app.highlightOrderNumber && order.orderNumber === app.highlightOrderNumber;
             html += '<div class="order-item" data-order-number="' + order.orderNumber + '" style="' + (isHighlighted ? 'outline:3px solid #f59e0b;outline-offset:-3px;background:#fffbeb;' : (isSelected ? 'outline:2px solid #000;outline-offset:-2px;' : '')) + '"><div style="display:flex;justify-content:space-between;align-items:start"><div style="display:flex;gap:10px;align-items:start"><input type="checkbox" onchange="app.toggleOrderSelection(' + orderIdx + ')" ' + (isSelected ? 'checked' : '') + ' title="Select for Download Selected" style="margin-top:5px;width:20px;height:20px;flex-shrink:0"><div><div class="order-name">' + order.lastName + '</div><div style="font-size:11px;color:#000;font-weight:bold;margin-top:3px">Order ' + (orderIdx + 1) + '</div>';
             if (order.deliveredTo) html += '<div class="order-address">Deliver to: ' + order.deliveredTo + '</div>';
-            html += '<div class="order-address">' + order.address + '</div><div style="font-size:11px;color:#9ca3af;margin-top:5px;text-transform:uppercase">' + (order.pickupOrDelivery || 'delivery') + '</div>';
+            html += '<div class="order-address">' + order.address + '</div><div style="font-size:11px;color:#6B5C4E;margin-top:5px;text-transform:uppercase">' + (order.pickupOrDelivery || 'delivery') + '</div>';
             if (order.total && !app.kitchenMode) {
               // Sheet cell may or may not already include a "$" depending on
               // how it was typed/formatted there — don't double it up.
@@ -4931,10 +4947,11 @@ function cleanInstructions(text) {
     }
   </script>
 <style>
-  #refresh-fab { position: fixed; top: 4px; right: 4px; z-index: 9999; background: transparent; color: #000; border: none; border-radius: 50%; width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 32px; text-align: center; cursor: pointer; opacity: 0.5; transition: opacity 0.2s; }
+  /* Sits in the compact header (Dec 9, 2026) rather than floating fixed
+     over the page, where it covered the sticky Orders | Prep totals tabs. */
+  #refresh-fab { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); z-index: 10; background: transparent; color: #2B241F; border: none; border-radius: 50%; width: 44px; height: 44px; margin: 0; padding: 0; font-size: 20px; line-height: 44px; text-align: center; cursor: pointer; opacity: 0.7; transition: opacity 0.2s; }
   #refresh-fab:hover { opacity: 1; background: rgba(0,0,0,.08); }
   @media print { #refresh-fab { display: none !important; } }
 </style>
-<button id="refresh-fab" onclick="location.reload()" title="Refresh">⟳</button>
 </body>
 </html>
