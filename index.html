@@ -4688,11 +4688,18 @@ function cleanInstructions(text) {
         // how far away it is, bigger arrow buttons, and a "Jump to today"
         // link whenever you've paged away from today's (or the next) orders.
         var relLabel = app.relativeDayLabel(app.selectedDate);
+        // "7 delivery · 2 pickup" line (Dec 9, 2026). Pickup is decided the
+        // same way as the Delivery Prep List (Pickup/Delivery column says
+        // "pickup"); everything else counts as delivery, as on the cards.
+        var pickupCount = dayOrders.filter(function(o) { return (o.pickupOrDelivery || '').toLowerCase().trim() === 'pickup'; }).length;
+        var deliveryCount = dayOrders.length - pickupCount;
+        var deliveryMixText = (deliveryCount > 0 ? deliveryCount + ' delivery' : '') + (deliveryCount > 0 && pickupCount > 0 ? ' · ' : '') + (pickupCount > 0 ? pickupCount + ' pickup' : '');
         var jumpTarget = app.todayTargetDate();
         var revenueText = (!app.kitchenMode && dayRevenue > 0) ? '$' + dayRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' total' : '';
         html += '<div class="date-nav"><button onclick="app.previousDate()" aria-label="Previous day" ' + (currentIdx === 0 ? 'disabled' : '') + '>←</button>' +
           '<div class="date-display"><h2>' + app.formatDateShort(app.selectedDate) + '</h2>' +
           '<p>' + (relLabel ? relLabel + ' · ' : '') + dayOrders.length + (dayOrders.length === 1 ? ' order' : ' orders') + '</p>' +
+          (dayOrders.length > 0 ? '<p>' + deliveryMixText + '</p>' : '') +
           (revenueText ? '<p style="color:#000;font-weight:bold;font-size:15px;margin-top:2px">' + revenueText + '</p>' : '') +
           (jumpTarget && jumpTarget !== app.selectedDate ? '<a href="#" class="jump-today" onclick="app.jumpToToday();return false;">Jump to today</a>' : '') +
           '</div><button onclick="app.nextDate()" aria-label="Next day" ' + (currentIdx === dates.length - 1 ? 'disabled' : '') + '>→</button></div>';
