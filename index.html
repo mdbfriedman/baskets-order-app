@@ -62,9 +62,18 @@
     .date-display h2 { font-family: 'Spectral', serif; font-size: 26px; line-height: 1.15; margin-bottom: 2px; white-space: nowrap; }
     .date-display p { font-size: 13px; color: #6B5C4E; }
     .date-display .jump-today { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 700; color: #A95633; text-decoration: underline; }
-    .secondary-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 20px; }
-    .secondary-actions button { margin: 0; width: 100%; padding: 12px 10px; background: #FFFDF9; color: #2B241F; border: 1.5px solid #D9C7B4; border-radius: 999px; font-size: 14px; }
-    .secondary-actions button:hover { background: #FBF3E7; }
+    .top-actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .top-actions.single { grid-template-columns: 1fr; }
+    .top-actions > button { margin: 0; width: 100%; height: 48px; padding: 0 12px; }
+    .top-actions .print-menu-btn { background: #FFFDF9; color: #2B241F; border: 1.5px solid #D9C7B4; }
+    .top-actions .print-menu-btn:hover { background: #FBF3E7; }
+    .print-menu-backdrop { position: fixed; inset: 0; z-index: 20; }
+    .print-menu { position: absolute; right: 0; top: 56px; z-index: 21; width: min(320px, 100%); background: #FFFDF9; border: 1px solid #ECDFCD; border-radius: 14px; box-shadow: 0 8px 24px rgba(60,40,20,0.18); overflow: hidden; }
+    .print-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; margin: 0; padding: 12px 16px; min-height: 56px; border-radius: 0; background: #FFFDF9; color: #2B241F; text-align: left; font-weight: normal; }
+    .print-menu button + button { border-top: 1px solid #F1E6D6; }
+    .print-menu button:hover { background: #FBF3E7; }
+    .print-menu button b { font-size: 15px; font-weight: 700; }
+    .print-menu button small { font-size: 12px; color: #6B5C4E; }
     .totals-box { background: #FFFDF9; border: 1px solid #ECDFCD; border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: none; }
     .totals-box h3 { font-family: 'Spectral', serif; font-size: 16px; margin-bottom: 15px; }
     .totals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
@@ -699,6 +708,12 @@ function cleanInstructions(text) {
       dashboardTab: (function() {
         try { return localStorage.getItem('dashboardTab') === 'orders' ? 'orders' : 'prep'; } catch (e) { return 'prep'; }
       })(),
+
+      printMenuOpen: false,
+      togglePrintMenu: function(open) {
+        app.printMenuOpen = (typeof open === 'boolean') ? open : !app.printMenuOpen;
+        app.render();
+      },
 
       setDashboardTab: function(tab, skipRender) {
         app.dashboardTab = (tab === 'orders') ? 'orders' : 'prep';
@@ -2202,6 +2217,7 @@ function cleanInstructions(text) {
         var idx = dates.indexOf(app.selectedDate);
         if (idx > 0) app.selectedDate = dates[idx - 1];
         app.productFilterLabel = null;
+        app.printMenuOpen = false;
         app.render();
       },
 
@@ -2210,6 +2226,7 @@ function cleanInstructions(text) {
         var idx = dates.indexOf(app.selectedDate);
         if (idx < dates.length - 1) app.selectedDate = dates[idx + 1];
         app.productFilterLabel = null;
+        app.printMenuOpen = false;
         app.render();
       },
 
@@ -4675,25 +4692,32 @@ function cleanInstructions(text) {
         // read a printer-emoji "Print Day Sheet") -- only the underlying
         // onclick differs (direct print on kiosk vs. PDF download
         // elsewhere), not the label.
-        if (!app.kitchenMode) {
-          html += '<div class="action-buttons"><button class="print-btn" onclick="app.openAddOrder()">+ Add Order</button></div>';
-        }
-        // The two print buttons (Dec 9, 2026) sit side by side as smaller
-        // outlined buttons under Add Order, instead of two more full-width
-        // orange bars. "Today's Orders" prints the shown day's categorized
-        // product totals; "Delivery Prep List" (was "Print Delivery Prep")
-        // prints items + addresses, no pickups.
-        var secondaryBtns = '';
+        // Top actions (Dec 9, 2026): + Add Order and one "Print" button side
+        // by side. Print opens a small menu with the two printouts, so the
+        // only "Orders" / "Prep" words left on screen are the view tabs
+        // below -- the print buttons used to look like a second set of tabs.
+        // Add Order stays hidden in Kitchen Mode; Print then fills the row.
+        var printItems = [];
         if (categorizedTotals.length > 0) {
-          secondaryBtns += kiosk
-            ? '<button onclick="app.kioskPrintDaySheet()" title="This day&#39;s product totals">🖨️ Today\'s Orders</button>'
-            : '<button onclick="app.printDayExportSheet()" title="This day&#39;s product totals, by category">🖨️ Today\'s Orders</button>';
+          printItems.push({ fn: kiosk ? 'app.kioskPrintDaySheet()' : 'app.printDayExportSheet()', name: "Today's Orders", sub: 'Product totals for this day, by category' });
         }
         if (dayOrders.length > 0) {
-          secondaryBtns += '<button onclick="app.printDeliveryPrep()" title="Delivery prep list: items and addresses, no pickups">🖨️ Delivery Prep List</button>';
+          printItems.push({ fn: 'app.printDeliveryPrep()', name: 'Delivery Prep List', sub: 'Items and addresses, no pickups' });
         }
-        // Tucked up close under Add Order when it's showing (it's hidden in Kitchen Mode).
-        if (secondaryBtns) html += '<div class="secondary-actions"' + (!app.kitchenMode ? ' style="margin-top:-10px"' : '') + '>' + secondaryBtns + '</div>';
+        var topBtns = '';
+        if (!app.kitchenMode) topBtns += '<button class="print-btn" onclick="app.openAddOrder()">+ Add Order</button>';
+        if (printItems.length > 0) topBtns += '<button class="print-menu-btn" aria-haspopup="menu" aria-expanded="' + (app.printMenuOpen ? 'true' : 'false') + '" onclick="app.togglePrintMenu()">🖨️ Print \u25BE</button>';
+        if (topBtns) {
+          html += '<div class="top-actions' + (app.kitchenMode || printItems.length === 0 ? ' single' : '') + '">' + topBtns;
+          if (app.printMenuOpen && printItems.length > 0) {
+            html += '<div class="print-menu-backdrop" onclick="app.togglePrintMenu(false)"></div><div class="print-menu" role="menu">';
+            printItems.forEach(function(it) {
+              html += '<button role="menuitem" onclick="app.togglePrintMenu(false);' + it.fn + '"><b>' + it.name + '</b><small>' + it.sub + '</small></button>';
+            });
+            html += '</div>';
+          }
+          html += '</div>';
+        }
 
         // Product Totals box now groups by the same Fruit/Salad/Smoothies
         // categories (and their sections) as the Export Day PDF, instead of
