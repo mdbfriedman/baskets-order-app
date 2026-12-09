@@ -74,6 +74,10 @@
     .selection-bar .sel-clear:hover { background: rgba(255,255,255,0.08); }
     .selection-bar .sel-go { background: #C76A45; color: #fff; }
     .selection-bar .sel-go:hover { background: #A95633; }
+    .order-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .order-actions button { width: auto; min-width: 112px; height: 42px; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; color: #fff; }
+    .order-actions .order-edit-btn { background: #6B5C4E; }
+    .order-actions .order-edit-btn:hover { background: #574A3E; }
     .top-actions { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
     .top-actions.single { grid-template-columns: 1fr; }
     .top-actions > button { margin: 0; width: 100%; height: 48px; padding: 0 12px; }
@@ -4850,11 +4854,16 @@ function cleanInstructions(text) {
             // unreachable/invisible on some orders. justify-content:
             // flex-end keeps them right-aligned like before when they do
             // fit on one line.
-            html += '</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
-              '<button onclick="app.openEditOrder(' + orderIdx + ')" title="Edit this order" style="background:#6B5C4E;color:white;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;height:fit-content">✏️ Edit</button>' +
+            // Edit / Download (Dec 9, 2026) moved from a column beside the
+            // name to a small row at the bottom of the card (see
+            // orderActionsHtml below), so the name and address get the full
+            // width instead of wrapping into a narrow strip.
+            html += '</div></div></div>';
+            var orderActionsHtml = '<div class="order-actions">' +
+              '<button class="order-edit-btn" onclick="app.openEditOrder(' + orderIdx + ')" title="Edit this order">✏️ Edit</button>' +
               (kiosk
-                ? '<button class="print-btn" onclick="app.kioskPrintOrder(' + orderIdx + ')" title="Print this order\'s labels" style="color:white;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;height:fit-content">\uD83D\uDDA8\uFE0F Print</button>'
-                : '<button class="print-btn" onclick="app.shareOrderPdf(' + orderIdx + ')" title="Download the label PDF for this order" style="color:white;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:bold;white-space:nowrap;height:fit-content">↓ Download</button>') + '</div></div>';
+                ? '<button class="print-btn" onclick="app.kioskPrintOrder(' + orderIdx + ')" title="Print this order\'s labels">\uD83D\uDDA8\uFE0F Print</button>'
+                : '<button class="print-btn" onclick="app.shareOrderPdf(' + orderIdx + ')" title="Download the label PDF for this order">↓ Download</button>') + '</div>';
             html += '<div class="order-items">';
             if (order.items) {
               // One row per physical UNIT, numbered against the order's
@@ -4893,6 +4902,7 @@ function cleanInstructions(text) {
             if (order.customerNote) {
               html += '<div class="order-note"><strong>Note:</strong> ' + order.customerNote + '</div>';
             }
+            html += orderActionsHtml;
             html += '</div>';
           });
           html += '</div>';
