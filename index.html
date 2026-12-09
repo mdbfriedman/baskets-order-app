@@ -4664,18 +4664,17 @@ function cleanInstructions(text) {
         }
         // The two print buttons (Dec 9, 2026) sit side by side as smaller
         // outlined buttons under Add Order, instead of two more full-width
-        // orange bars. Renamed for what they print: "Today's Orders" was the
-        // day's categorized product totals (for whichever day is showing,
-        // not only today), so it's now "Print totals"; "Print Delivery
-        // Prep" is the delivery list (items + addresses, no pickups).
+        // orange bars. "Today's Orders" prints the shown day's categorized
+        // product totals; "Delivery Prep List" (was "Print Delivery Prep")
+        // prints items + addresses, no pickups.
         var secondaryBtns = '';
         if (categorizedTotals.length > 0) {
           secondaryBtns += kiosk
-            ? '<button onclick="app.kioskPrintDaySheet()" title="This day&#39;s product totals">🖨️ Print totals</button>'
-            : '<button onclick="app.printDayExportSheet()" title="This day&#39;s product totals, by category">🖨️ Print totals</button>';
+            ? '<button onclick="app.kioskPrintDaySheet()" title="This day&#39;s product totals">🖨️ Today\'s Orders</button>'
+            : '<button onclick="app.printDayExportSheet()" title="This day&#39;s product totals, by category">🖨️ Today\'s Orders</button>';
         }
         if (dayOrders.length > 0) {
-          secondaryBtns += '<button onclick="app.printDeliveryPrep()" title="Delivery list: items and addresses, no pickups">🖨️ Delivery list</button>';
+          secondaryBtns += '<button onclick="app.printDeliveryPrep()" title="Delivery prep list: items and addresses, no pickups">🖨️ Delivery Prep List</button>';
         }
         // Tucked up close under Add Order when it's showing (it's hidden in Kitchen Mode).
         if (secondaryBtns) html += '<div class="secondary-actions"' + (!app.kitchenMode ? ' style="margin-top:-10px"' : '') + '>' + secondaryBtns + '</div>';
