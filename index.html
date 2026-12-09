@@ -2240,7 +2240,9 @@ function cleanInstructions(text) {
         categorizedTotals.forEach(function(cat) {
           var body = '', count = 0;
           cat.sections.forEach(function(sect) {
-            if (cat.sections.length > 1 || cat.category === 'Salad') body += '<div class="prep-sect">' + esc(sect.section) + '</div>';
+            // The salad table's own Small / Medium / Large header names the
+            // section, so it gets no extra "Salads" bar on top.
+            if (cat.sections.length > 1 && sect.section !== 'Salads') body += '<div class="prep-sect">' + esc(sect.section) + '</div>';
             if (sect.section === 'Salads') {
               var salads = {}, order = [], loose = [];
               sect.rows.forEach(function(r) {
@@ -2253,7 +2255,7 @@ function cleanInstructions(text) {
                 g[ps.size][ps.box] = (g[ps.size][ps.box] || 0) + r.qty;
               });
               order.sort();
-              if (order.length) body += '<div class="prep-salad prep-salad-head"><span>Salad</span><span>Small</span><span>Medium</span><span>Large</span><span></span></div>';
+              if (order.length) body += '<div class="prep-salad prep-salad-head"><span></span><span>Small</span><span>Medium</span><span>Large</span><span></span></div>';
               order.forEach(function(key) {
                 var g = salads[key];
                 var gi = addGroup(g.name + ' Salad (all sizes)', g.labels);
