@@ -60,6 +60,10 @@
     .total-number { font-family: 'Spectral', serif; font-size: 24px; font-weight: 600; color: #C76A45; }
     .total-label { font-size: 11px; color: #6B5C4E; margin-top: 5px; }
     .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+    .dash-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #F1E6D6; border-radius: 14px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5; }
+    .dash-tabs button { width: auto; margin: 0; padding: 0; height: 44px; border-radius: 11px; background: transparent; color: #6B5C4E; font-size: 15px; font-weight: 600; }
+    .dash-tabs button:hover { background: rgba(255,253,249,0.6); }
+    .dash-tabs button.active { background: #FFFDF9; color: #2B241F; font-weight: 700; box-shadow: 0 1px 3px rgba(60,40,20,0.14); }
     .action-buttons button { flex: 1; background: #7D8C4C; margin: 0; }
     .action-buttons button:hover { background: #677539; }
     .print-btn { background: #C76A45 !important; }
@@ -649,6 +653,23 @@ function cleanInstructions(text) {
       // nextDate below, which already resets it.
       productFilterLabel: null,
 
+      // Orders | Prep totals tabs (Dec 9, 2026). On a busy day the Product
+      // Totals box pushed the order list several screens down; now the
+      // dashboard shows one or the other, switched by a two-button tab bar
+      // under the action buttons. Remembered per device (localStorage), so
+      // the kitchen tablet and a phone can each open on the tab they use.
+      // Tapping a Product Totals tile switches to Orders automatically (see
+      // filterByProduct), and so does picking a search result (jumpToOrder).
+      dashboardTab: (function() {
+        try { return localStorage.getItem('dashboardTab') === 'orders' ? 'orders' : 'prep'; } catch (e) { return 'prep'; }
+      })(),
+
+      setDashboardTab: function(tab, skipRender) {
+        app.dashboardTab = (tab === 'orders') ? 'orders' : 'prep';
+        try { localStorage.setItem('dashboardTab', app.dashboardTab); } catch (e) {}
+        if (!skipRender) app.render();
+      },
+
       // Runs BEFORE checkSetup (see the bootstrap call at the bottom of
       // this file) -- gates the whole page behind /api/check-password, not
       // just the Google Sheet connection checkSetup handles. A previously
@@ -1070,6 +1091,9 @@ function cleanInstructions(text) {
         app.searchQuery = '';
         app.selectedDate = deliveryDate;
         app.highlightOrderNumber = orderNumber;
+        // The order list only shows on the Orders tab -- switch to it so the
+        // search result is actually on screen to scroll to.
+        app.setDashboardTab('orders', true);
         app.render();
         setTimeout(function() {
           var el = document.querySelector('[data-order-number="' + orderNumber + '"]');
@@ -2115,10 +2139,13 @@ function cleanInstructions(text) {
       // the same thing, so it doubles as its own "clear" control.
       filterByProduct: function(label) {
         app.productFilterLabel = (app.productFilterLabel === label) ? null : label;
+        // With the Orders | Prep totals tabs, the filtered list lives on the
+        // Orders tab -- switch there so the tap lands on the matching orders.
+        if (app.productFilterLabel) app.setDashboardTab('orders', true);
         app.render();
         if (app.productFilterLabel) {
           setTimeout(function() {
-            var el = document.querySelector('.orders-box');
+            var el = document.querySelector('.dash-tabs') || document.querySelector('.orders-box');
             if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }, 50);
         }
@@ -4414,7 +4441,22 @@ function cleanInstructions(text) {
         // one flat quantity-sorted list -- so fruit platters sit near each
         // other, salads near each other, etc. right on the dashboard too,
         // not just in the exported PDF.
-        if (categorizedTotals.length > 0) {
+        // Orders | Prep totals tab bar (see dashboardTab above). Only shown
+        // when the day has orders -- an empty day falls through to the
+        // Orders section's own "No orders for this date" message.
+        var hasDayOrders = dayOrders.length > 0;
+        var showPrep = hasDayOrders && app.dashboardTab === 'prep';
+        if (hasDayOrders) {
+          html += '<div class="dash-tabs" role="tablist">' +
+            '<button role="tab" aria-selected="' + (!showPrep) + '" class="' + (!showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'orders\')">Orders (' + dayOrders.length + ')</button>' +
+            '<button role="tab" aria-selected="' + showPrep + '" class="' + (showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'prep\')">Prep totals</button>' +
+            '</div>';
+        }
+
+        if (showPrep && categorizedTotals.length === 0) {
+          html += '<div class="empty-state">No product totals for this date</div>';
+        }
+        if (showPrep && categorizedTotals.length > 0) {
           html += '<div class="totals-box"><h3>Product Totals</h3>';
           categorizedTotals.forEach(function(cat) {
             html += '<div style="margin-top:14px"><h4 style="font-size:13px;color:#C76A45;text-transform:uppercase;letter-spacing:0.5px;margin:0 0 8px;border-bottom:2px solid #ECDFCD;padding-bottom:4px">' + cat.category + '</h4>';
@@ -4440,6 +4482,10 @@ function cleanInstructions(text) {
           html += '</div>';
         }
 
+        // Orders tab (or an empty day): filter banner, label size, batch
+        // selection and the order list itself. (Body left at its original
+        // indentation to keep this change's diff small.)
+        if (!showPrep) {
         // Banner shown while a tile filter is active (see filterByProduct
         // above) -- names what's being filtered to and gives an explicit
         // way to clear it besides re-tapping the same tile.
@@ -4575,6 +4621,8 @@ function cleanInstructions(text) {
           });
           html += '</div>';
         }
+
+        } // end Orders tab
 
         // Small, deliberately unobtrusive link -- not meant to be stumbled
         // into, but easy to find if you're looking for it (see
