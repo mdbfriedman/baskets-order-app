@@ -2220,6 +2220,7 @@ function cleanInstructions(text) {
         function cap(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
         function addGroup(name, labels) { app.prepFilterGroups.push({ name: name, labels: labels }); return app.prepFilterGroups.length - 1; }
         var SIZE = { sm: 'S', small: 'S', md: 'M', med: 'M', medium: 'M', lg: 'L', large: 'L' };
+        var FRUIT_CODES = { wa: 'Watermelon', ca: 'Cantaloupe', hd: 'Honeydew', pa: 'Pineapple' };
         function parseSalad(base) {
           var t = ' ' + base + ' ', size = null, box = '';
           var m = t.match(/\s*-\s*(small|medium|large)\b/i) || t.match(/[\s-]+(sm|md|med|lg|small|medium|large)\b/i);
@@ -2286,7 +2287,17 @@ function cleanInstructions(text) {
               var cut = base.indexOf(' - ');
               var head = cut > 0 ? base.slice(0, cut).trim() : base.trim();
               var variant = cut > 0 ? base.slice(cut + 3).trim() : '';
-              var key = r.instr ? ('\u0000' + r.label) : head.toLowerCase();
+              var key = head.toLowerCase();
+              // Single-fruit trays written with a fruit code after the size
+              // ("9x13 wa (3 colors)", "9x13 hd") merge into one row per size,
+              // listing each fruit by its full name.
+              var fm = base.match(/^(\d+\s*x\s*\d+)\s+(wa|ca|hd|pa)\b\s*(.*)$/i);
+              if (fm) {
+                head = fm[1];
+                variant = FRUIT_CODES[fm[2].toLowerCase()] + (fm[3] ? ' ' + fm[3].trim() : '');
+                key = head.toLowerCase().replace(/\s+/g, '') + '|fruit';
+              }
+              if (r.instr) key = '\u0000' + r.label;
               if (!groups[key]) { groups[key] = { head: head, rows: [], instr: r.instr }; gorder.push(key); }
               groups[key].rows.push({ r: r, variant: variant });
             });
