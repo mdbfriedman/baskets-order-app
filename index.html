@@ -4021,7 +4021,14 @@ function cleanInstructions(text) {
           // (5mm already failed once). printCutSafetyTopMm (the separate
           // Print/Word path) intentionally left at 9 -- this round's
           // testing has all been on the PDF/Download path.
-          return { labelDim: '62mm', heightDim: '50mm', autoHeight: true, minHeightMm: 22, maxHeightMm: 300, padding: '5px', fontSize: '15px', headerSize: '24px', productSize: '14px', addressSize: '15px', countSize: '11px', qrSize: '52px', noteSize: '20px', noteSizeThresholds: [{ maxLen: 60, size: 20 }, { maxLen: 120, size: 17 }, { maxLen: 200, size: 14 }, { maxLen: 300, size: 12 }, { maxLen: 450, size: 10 }, { maxLen: Infinity, size: 9 }], cutSafetyTopMm: 3, cutSafetyBottomMm: 3, bottomTrimMm: 0, qrRightOffset: '28px', printRightTrim: '24px', printCutSafetyTopMm: 9, pdfRightGapMm: 14, pdfLeftShiftMm: 5 };
+          // pdfRightGapMm 14 -> 8 and pdfLeftShiftMm 5 -> 6.7 (Dec 13, 2026): a real
+          // print on the Brother now comes out exactly like the PDF on screen --
+          // the right-edge clipping the 14mm gap was added for (Sep 22) no longer
+          // happens, so the label printed visibly off-center with ~14mm blank on the
+          // right vs ~6mm on the left. Now 8mm on both sides (padding 1.3mm + 6.7mm
+          // shift = 8mm left), so the content sits centered. If the QR ever clips
+          // on the right again, raise pdfRightGapMm first.
+          return { labelDim: '62mm', heightDim: '50mm', autoHeight: true, minHeightMm: 22, maxHeightMm: 300, padding: '5px', fontSize: '15px', headerSize: '24px', productSize: '14px', addressSize: '15px', countSize: '11px', qrSize: '52px', noteSize: '20px', noteSizeThresholds: [{ maxLen: 60, size: 20 }, { maxLen: 120, size: 17 }, { maxLen: 200, size: 14 }, { maxLen: 300, size: 12 }, { maxLen: 450, size: 10 }, { maxLen: Infinity, size: 9 }], cutSafetyTopMm: 3, cutSafetyBottomMm: 3, bottomTrimMm: 0, qrRightOffset: '28px', printRightTrim: '24px', printCutSafetyTopMm: 9, pdfRightGapMm: 8, pdfLeftShiftMm: 6.7 };
         }
         // Unknown/unset labelSize -- fall back to the smallest, safest
         // preset rather than silently rendering with undefined CSS values.
