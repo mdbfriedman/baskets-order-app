@@ -3083,14 +3083,39 @@ function cleanInstructions(text) {
             // whole right-hand stack (not just the QR image -- the item and
             // count now sit below it), it's safe to use the full printable
             // width: text only ever flows further down from here.
-            var useWidthMm = (y >= rightStackBottomMm) ? wideTextWidthMm : textWidthMm;
+            // Line by line, not per field (Dec 13, 2026): a field that STARTS
+            // beside the right-hand stack used to keep the narrow column for
+            // every one of its lines, even the ones far below the QR/count --
+            // a real print showed a long greeting squeezed into the left
+            // column with the whole right side of the label empty. Now only
+            // the lines that actually sit beside the stack stay narrow; the
+            // rest of the same paragraph re-wraps at the full width.
             // Wrap on the ORIGINAL logical text -- splitTextToSize needs real
             // reading order to find word boundaries -- then draw each wrapped
             // line through drawBidiLine so a Hebrew run never shares a
             // doc.text() call with surrounding Latin text.
-            var lines = targetDoc.splitTextToSize(String(text), useWidthMm);
+            var lineH = app.mmFromPx(sizePx) * (lineGapFactor || 1.15);
+            var lines = [];
+            var yy = y;
+            String(text).split('\n').forEach(function(para) {
+              if (yy >= rightStackBottomMm) {
+                var wideOnly = targetDoc.splitTextToSize(para, wideTextWidthMm);
+                lines = lines.concat(wideOnly);
+                yy += lineH * wideOnly.length;
+                return;
+              }
+              var narrow = targetDoc.splitTextToSize(para, textWidthMm);
+              var k = 0;
+              while (k < narrow.length && yy < rightStackBottomMm) { lines.push(narrow[k]); yy += lineH; k++; }
+              if (k < narrow.length) {
+                var rest = narrow.slice(k).join(' ');
+                var wideRest = targetDoc.splitTextToSize(rest, wideTextWidthMm);
+                lines = lines.concat(wideRest);
+                yy += lineH * wideRest.length;
+              }
+            });
             lines.forEach(function(line) {
-              y += app.mmFromPx(sizePx) * (lineGapFactor || 1.15);
+              y += lineH;
               if (measuring) return;
               app.drawBidiLine(targetDoc, line, leftMm, y);
             });
