@@ -3006,6 +3006,9 @@ function cleanInstructions(text) {
         // again (for real) against the real doc once that page exists.
         // Reusing one function for both passes means the measured height
         // can never drift out of sync with what's actually drawn.
+        // Set per label by the fitToHeight step below (2.4-wide preset) when
+        // a long note has to shrink to fit; null means the normal size.
+        var noteOverridePx = null;
         function renderUnit(targetDoc, measuring, item, order, deliveryNameDisplay, addressLines, unitCounter, totalUnits) {
           // cutSafetyTopMm/cutSafetyBottomMm (see getLabelStyleConfig's
           // '2.4-continuous' branch) push content in from the top/bottom
@@ -3181,7 +3184,7 @@ function cleanInstructions(text) {
             y += app.mmFromPx('2px');
             // Per-note length-based sizing, so a long note doesn't overflow
             // just because an earlier note in the same batch was short.
-            addWrapped(order.customerNote, app.pickNoteFontPx(cfg, order.customerNote), 'bold');
+            addWrapped(order.customerNote, noteOverridePx || app.pickNoteFontPx(cfg, order.customerNote), 'bold');
           }
 
           // Bottom buffer: padMm + cutSafetyBottomMm, with bottomTrimMm able
@@ -3201,7 +3204,7 @@ function cleanInstructions(text) {
         // presets behave exactly as before: one fixed pageHmm for every
         // label in the batch, decided once up front.
         var measureDoc = null;
-        if (cfg.autoHeight) {
+        if (cfg.autoHeight || cfg.fitToHeight) {
           measureDoc = new window.jspdf.jsPDF({ unit: 'mm', format: [pageWmm, pageHmm], orientation: orientation });
           app.registerHebrewFont(measureDoc);
         }
@@ -3303,9 +3306,25 @@ function cleanInstructions(text) {
                 }
               } else {
                 if (!firstPage) doc.addPage([pageWmm, pageHmm], orientation);
+                // fitToHeight (2.4-wide): measure first, and step the note
+                // down 1px at a time (not below 6px) until the label fits
+                // its fixed 62mm height.
+                if (cfg.fitToHeight && measureDoc && order.customerNote) {
+                  var fitPx = parseInt(app.pickNoteFontPx(cfg, order.customerNote), 10);
+                  noteOverridePx = fitPx + 'px';
+                  var fitGuard = 0;
+                  while (fitPx > 6 && fitGuard < 30) {
+                    var needMm = renderUnit(measureDoc, true, item, order, deliveryNameDisplay, addressLines, unitCounter, totalUnits);
+                    if (!(typeof needMm === 'number' && isFinite(needMm)) || needMm <= pageHmm) break;
+                    fitPx -= 1;
+                    noteOverridePx = fitPx + 'px';
+                    fitGuard++;
+                  }
+                }
               }
               firstPage = false;
               renderUnit(doc, false, item, order, deliveryNameDisplay, addressLines, unitCounter, totalUnits);
+              noteOverridePx = null;
             }
           });
         });
@@ -3811,6 +3830,20 @@ function cleanInstructions(text) {
           // getting notes" call -- so 7px is about the ceiling, not a
           // comfortable size; a longer note will likely still overflow.
           return { labelDim: '55mm', heightDim: '29mm', padding: '4px', fontSize: '10px', headerSize: '11px', productSize: '8px', addressSize: '12px', countSize: '11px', qrSize: '50px', printRightTrim: '18px', qrRightOffset: '20px', pdfLeftShiftMm: 5, noteSize: '7px' };
+        } else if (size === '2.4-wide') {
+          // 2.4in roll - wide (Dec 13, 2026): the 4x3 layout, sized for the
+          // Brother's 62mm continuous roll instead of being squeezed onto it.
+          // A 4x3 label printed on this roll came out turned sideways and
+          // shrunk to ~80% (its 3in side squeezed to fit the 2.4in roll) --
+          // the layout was liked, the small text wasn't. This page is 100mm
+          // long x 62mm tall, so the printer turns it the same way but
+          // prints it full size: same fonts as 4x3, ~23% bigger on paper.
+          // 62mm is less height than 4x3's 76mm, so fitToHeight steps a long
+          // note's font down one px at a time until the label fits (see
+          // buildLabelsPdf) instead of letting it run off the bottom.
+          // Margins: equal left/right (padding 12px = 3.2mm, right gap the
+          // same) and 3mm top/bottom cut safety, as on the tall roll preset.
+          return { labelDim: '100mm', heightDim: '62mm', padding: '12px', fontSize: '20px', headerSize: '16px', productSize: '18px', addressSize: '15px', countSize: '16px', qrSize: '80px', qrRightOffset: '16px', noteSizeThresholds: [{ maxLen: 80, size: 20 }, { maxLen: 150, size: 16 }, { maxLen: 250, size: 13 }, { maxLen: 350, size: 11 }, { maxLen: 450, size: 10 }, { maxLen: 550, size: 9 }, { maxLen: 700, size: 8 }, { maxLen: 1000, size: 7 }, { maxLen: Infinity, size: 6 }], fitToHeight: true, pdfRightGapMm: 3.2, cutSafetyTopMm: 3, cutSafetyBottomMm: 3 };
         } else if (size === '2.4-continuous') {
           // For a Brother continuous-length roll (their standard DK-2205/
           // DK-22205 consumable, used across the whole QL line -- QL-800,
@@ -4837,6 +4870,7 @@ function cleanInstructions(text) {
             '<option value="4x3"' + (app.labelSize === '4x3' ? ' selected' : '') + '>4in x 3in (large)</option>' +
             '<option value="2.25x1.25"' + (app.labelSize === '2.25x1.25' ? ' selected' : '') + '>2.25in x 1.25in (small)</option>' +
             '<option value="2.4-continuous"' + (app.labelSize === '2.4-continuous' ? ' selected' : '') + '>2.4in continuous roll (Brother)</option>' +
+            '<option value="2.4-wide"' + (app.labelSize === '2.4-wide' ? ' selected' : '') + '>2.4in roll - wide (Brother)</option>' +
             '</select></label>' : '') +
           '</div>';
         if (selectedCount > 0) {
