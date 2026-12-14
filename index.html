@@ -4829,8 +4829,8 @@ function cleanInstructions(text) {
             // The view you're on says what it is ("Orders (3)"); the dark one
             // says what pressing it does ("Show prep totals \u2192"), so the
             // kitchen never has to guess what the dark color means.
-            '<button role="tab" aria-selected="' + (!showPrep) + '" class="' + (!showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'orders\')">' + (!showPrep ? 'Orders (' + dayOrders.length + ')' : 'Show orders (' + dayOrders.length + ') \u2192') + '</button>' +
-            '<button role="tab" aria-selected="' + showPrep + '" class="' + (showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'prep\')">' + (showPrep ? 'Prep totals' : 'Show prep totals \u2192') + '</button>' +
+            '<button role="tab" aria-selected="' + (!showPrep) + '" class="' + (!showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'orders\')">' + (!showPrep ? 'Orders (' + dayOrders.length + ')' : 'Show orders (' + dayOrders.length + ')\u00A0\u2192') + '</button>' +
+            '<button role="tab" aria-selected="' + showPrep + '" class="' + (showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'prep\')">' + (showPrep ? 'Prep totals' : 'Show prep totals\u00A0\u2192') + '</button>' +
             '</div>';
         }
 
