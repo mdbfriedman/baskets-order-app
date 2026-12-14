@@ -102,7 +102,7 @@
        request, the one you can switch TO is filled dark brown (it's the one
        to press); the one already showing turns white with a dark outline. */
     .dash-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 0; background: #FBF3E7; margin-bottom: 12px; position: sticky; top: 0; z-index: 5; }
-    .dash-tabs button { width: auto; margin: 0; padding: 0; height: 48px; border-radius: 999px; background: #6B5C4E; color: #fff; border: 1.5px solid #6B5C4E; font-size: 16px; font-weight: 700; box-shadow: 0 2px 6px rgba(60,40,20,0.2); }
+    .dash-tabs button { width: auto; margin: 0; min-height: 48px; padding: 4px 8px; line-height: 1.2; border-radius: 999px; background: #6B5C4E; color: #fff; border: 1.5px solid #6B5C4E; font-size: 15px; font-weight: 700; box-shadow: 0 2px 6px rgba(60,40,20,0.2); }
     .dash-tabs button:hover { background: #574A3E; }
     .prep-wrap { max-width: 760px; margin: 0 auto 20px; display: flex; flex-direction: column; gap: 14px; }
     .prep-card { background: #FFFDF9; border: 1px solid #ECDFCD; border-radius: 14px; overflow: hidden; }
@@ -4826,8 +4826,11 @@ function cleanInstructions(text) {
         var showPrep = hasDayOrders && app.dashboardTab === 'prep';
         if (hasDayOrders) {
           html += '<div class="dash-tabs" role="tablist">' +
-            '<button role="tab" aria-selected="' + (!showPrep) + '" class="' + (!showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'orders\')">Orders (' + dayOrders.length + ')</button>' +
-            '<button role="tab" aria-selected="' + showPrep + '" class="' + (showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'prep\')">Prep totals</button>' +
+            // The view you're on says what it is ("Orders (3)"); the dark one
+            // says what pressing it does ("Show prep totals \u2192"), so the
+            // kitchen never has to guess what the dark color means.
+            '<button role="tab" aria-selected="' + (!showPrep) + '" class="' + (!showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'orders\')">' + (!showPrep ? 'Orders (' + dayOrders.length + ')' : 'Show orders (' + dayOrders.length + ') \u2192') + '</button>' +
+            '<button role="tab" aria-selected="' + showPrep + '" class="' + (showPrep ? 'active' : '') + '" onclick="app.setDashboardTab(\'prep\')">' + (showPrep ? 'Prep totals' : 'Show prep totals \u2192') + '</button>' +
             '</div>';
         }
 
