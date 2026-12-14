@@ -98,12 +98,12 @@
     .total-label { font-size: 11px; color: #6B5C4E; margin-top: 5px; }
     .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
     /* Orders | Prep totals (Dec 13, 2026): restyled as two real buttons --
-       the beige-on-beige switch didn't read as something to tap. The one
-       showing is filled dark brown with white text; the other is a white
-       outlined button like Print. */
+       the beige-on-beige switch didn't read as something to tap. Per
+       request, the one you can switch TO is filled dark brown (it's the one
+       to press); the one already showing turns white with a dark outline. */
     .dash-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 0; background: #FBF3E7; margin-bottom: 12px; position: sticky; top: 0; z-index: 5; }
-    .dash-tabs button { width: auto; margin: 0; padding: 0; height: 48px; border-radius: 999px; background: #FFFDF9; color: #2B241F; border: 1.5px solid #D9C7B4; font-size: 16px; font-weight: 700; }
-    .dash-tabs button:hover { background: #F3E8D8; }
+    .dash-tabs button { width: auto; margin: 0; padding: 0; height: 48px; border-radius: 999px; background: #6B5C4E; color: #fff; border: 1.5px solid #6B5C4E; font-size: 16px; font-weight: 700; box-shadow: 0 2px 6px rgba(60,40,20,0.2); }
+    .dash-tabs button:hover { background: #574A3E; }
     .prep-wrap { max-width: 760px; margin: 0 auto 20px; display: flex; flex-direction: column; gap: 14px; }
     .prep-card { background: #FFFDF9; border: 1px solid #ECDFCD; border-radius: 14px; overflow: hidden; }
     .prep-card-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
@@ -127,7 +127,7 @@
     .prep-cell .n { font-size: 20px; font-weight: 700; }
     .prep-cell .n.zero { color: #C9BBAB; font-weight: 600; }
     .prep-cell small { font-size: 11px; color: #6B5C4E; }
-    .dash-tabs button.active, .dash-tabs button.active:hover { background: #6B5C4E; color: #fff; border-color: #6B5C4E; box-shadow: 0 2px 6px rgba(60,40,20,0.2); }
+    .dash-tabs button.active, .dash-tabs button.active:hover { background: #FFFDF9; color: #2B241F; border-color: #2B241F; box-shadow: none; }
     .action-buttons button { flex: 1; background: #7D8C4C; margin: 0; }
     .action-buttons button:hover { background: #677539; }
     .print-btn { background: #C76A45 !important; }
