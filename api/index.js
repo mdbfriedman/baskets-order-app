@@ -897,9 +897,24 @@ function normalizeDateForMatch(s) {
   var t = (s || '').toString().trim();
   var m = t.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
   if (m) return m[1] + '-' + parseInt(m[2], 10) + '-' + parseInt(m[3], 10);
-  m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if (m) return m[3] + '-' + parseInt(m[1], 10) + '-' + parseInt(m[2], 10);
+  m = t.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4}|\d{2})$/);
+  if (m) return (m[3].length === 2 ? 2000 + parseInt(m[3], 10) : m[3]) + '-' + parseInt(m[1], 10) + '-' + parseInt(m[2], 10);
   return t.toLowerCase();
+}
+
+// Every delivery date the app sees, in one shape: "YYYY/MM/DD" (Dec 19,
+// 2026). Real bug: a sheet cell whose display format was "m/d/yy" came
+// back as "12/20/26", and the app -- which reads dates as year/month/day --
+// put that order on "Tue, Aug 26, 1913". The sheet's display format can
+// change per cell (rows inserted by an append can pick up a different
+// one), so the date is normalized here on the way in instead of trusting
+// it. Handles YYYY/MM/DD, YYYY-MM-DD, M/D/YYYY and M/D/YY; anything else
+// is passed through unchanged.
+function canonicalDeliveryDate(s) {
+  var key = normalizeDateForMatch(s);
+  var m = key.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (!m) return (s || '').toString().trim();
+  return m[1] + '/' + ('0' + m[2]).slice(-2) + '/' + ('0' + m[3]).slice(-2);
 }
 
 // Resolves the sheet's header row into column indexes by matching
@@ -1012,7 +1027,7 @@ function parseSheetData(values) {
     }
 
     orders.push({
-      deliveryDate: (row[dateIdx] || '').trim(),
+      deliveryDate: canonicalDeliveryDate(row[dateIdx]),
       orderNumber: (row[orderNumIdx] || '').trim(),
       lastName: (row[nameIdx] || 'Unknown').trim(),
       deliveredTo: (row[deliveredToIdx] || '').trim(),
