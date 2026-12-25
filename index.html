@@ -1196,7 +1196,7 @@ function cleanInstructions(text) {
         }
         var html = '<div class="orders-box" style="margin-bottom:12px">';
         results.forEach(function(order) {
-          html += '<div onclick="app.jumpToOrder(\'' + app.escForJsAttr(order.orderNumber) + '\', \'' + app.escForJsAttr(order.deliveryDate) + '\')" style="padding:10px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer">' +
+          html += '<div onclick="app.jumpToOrder(' + app.orders.indexOf(order) + ')" style="padding:10px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer">' +
             '<div style="font-weight:bold">' + order.lastName + (order.deliveredTo ? ' <span style="font-weight:normal;color:#6b7280">(deliver to: ' + order.deliveredTo + ')</span>' : '') + '</div>' +
             '<div style="font-size:12px;color:#6b7280">' + order.address + '</div>' +
             '<div style="font-size:11px;color:#000;margin-top:2px">' + app.formatDateDisplay(order.deliveryDate) + '</div>' +
@@ -1211,20 +1211,22 @@ function cleanInstructions(text) {
       // below, which reads highlightOrderNumber when building each order
       // card). Cleared automatically a few seconds later so the highlight
       // doesn't linger forever.
-      jumpToOrder: function(orderNumber, deliveryDate) {
+      jumpToOrder: function(orderIdx) {
+        var target = app.orders[orderIdx];
+        if (!target) return;
         app.searchQuery = '';
-        app.selectedDate = deliveryDate;
-        app.highlightOrderNumber = orderNumber;
+        app.selectedDate = target.deliveryDate;
+        app.highlightOrderRef = target;
         // The order list only shows on the Orders tab -- switch to it so the
         // search result is actually on screen to scroll to.
         app.setDashboardTab('orders', true);
         app.render();
         setTimeout(function() {
-          var el = document.querySelector('[data-order-number="' + orderNumber + '"]');
+          var el = document.querySelector('[data-order-idx="' + orderIdx + '"]');
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 50);
         setTimeout(function() {
-          app.highlightOrderNumber = null;
+          app.highlightOrderRef = null;
           app.render();
         }, 4000);
       },
@@ -4920,7 +4922,7 @@ function cleanInstructions(text) {
             // result click (see jumpToOrder) -- a bright, temporary outline
             // so it's obvious which one you searched for, since a day can
             // have many orders on it. Fades out automatically.
-            var isHighlighted = !!app.highlightOrderNumber && order.orderNumber === app.highlightOrderNumber;
+            var isHighlighted = !!app.highlightOrderRef && order === app.highlightOrderRef;
             // Pickup / Delivery badge next to the customer name (Dec 9, 2026),
             // replacing the small gray "DELIVERY" line under the address.
             // Pickup is a solid green tag so it stands out when loading the
@@ -4930,7 +4932,7 @@ function cleanInstructions(text) {
             var orderTypeBadge = isPickup
               ? '<span class="type-badge pickup">Pickup</span>'
               : '<span class="type-badge delivery">Delivery</span>';
-            html += '<div class="order-item" data-order-number="' + order.orderNumber + '" style="' + (isHighlighted ? 'outline:3px solid #f59e0b;outline-offset:-3px;background:#fffbeb;' : (isSelected ? 'outline:2px solid #000;outline-offset:-2px;' : '')) + '"><div style="display:flex;justify-content:space-between;align-items:start"><div style="display:flex;gap:10px;align-items:start"><input type="checkbox" onchange="app.toggleOrderSelection(' + orderIdx + ')" ' + (isSelected ? 'checked' : '') + ' title="Select for Download Selected" style="margin-top:5px;width:20px;height:20px;flex-shrink:0"><div><div class="order-name">' + order.lastName + ' ' + orderTypeBadge + '</div><div style="font-size:11px;color:#000;font-weight:bold;margin-top:3px">Order ' + (orderIdx + 1) + '</div>';
+            html += '<div class="order-item" data-order-number="' + order.orderNumber + '" data-order-idx="' + app.orders.indexOf(order) + '" style="' + (isHighlighted ? 'outline:3px solid #f59e0b;outline-offset:-3px;background:#fffbeb;' : (isSelected ? 'outline:2px solid #000;outline-offset:-2px;' : '')) + '"><div style="display:flex;justify-content:space-between;align-items:start"><div style="display:flex;gap:10px;align-items:start"><input type="checkbox" onchange="app.toggleOrderSelection(' + orderIdx + ')" ' + (isSelected ? 'checked' : '') + ' title="Select for Download Selected" style="margin-top:5px;width:20px;height:20px;flex-shrink:0"><div><div class="order-name">' + order.lastName + ' ' + orderTypeBadge + '</div><div style="font-size:11px;color:#000;font-weight:bold;margin-top:3px">Order ' + (orderIdx + 1) + '</div>';
             if (order.deliveredTo) html += '<div class="order-address">Deliver to: ' + order.deliveredTo + '</div>';
             html += '<div class="order-address">' + order.address + '</div>';
             if (order.total && !app.kitchenMode) {
