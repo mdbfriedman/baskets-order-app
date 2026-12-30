@@ -963,6 +963,29 @@ function resolveColumnIndexes(headers) {
   };
 }
 
+// Size first in the sheet (Dec 30, 2026). The sheet's item column is
+// narrow, and set sizes come LAST in product names ("2 oz Fruit Cups -
+// Assorted Melons and Pineapple - 36"), so the size was cut off at a
+// glance. The SHEET now stores those names with the size moved to the
+// front ("36 × 2 oz Fruit Cups - Assorted Melons and Pineapple"), while
+// the app everywhere else (catalog matching, prep totals, labels, the PDF
+// export) keeps using the original name: toSheetItemName on the way into
+// the sheet, fromSheetItemName on the way out. Only names ending in
+// " - <number>" (space, dash, space, digits) move; the two functions are
+// exact inverses for those, and old rows written the original way still
+// read correctly because fromSheetItemName leaves them alone. The
+// WooCommerce Apps Script does the same toSheetItemName step.
+function toSheetItemName(name) {
+  var t = String(name == null ? '' : name).trim();
+  var m = t.match(/^(.*\S) - (\d+)$/);
+  return m ? m[2] + ' \u00D7 ' + m[1] : t;
+}
+function fromSheetItemName(name) {
+  var t = String(name == null ? '' : name).trim();
+  var m = t.match(/^(\d+) \u00D7 (.*\S)$/);
+  return m ? m[2] + ' - ' + m[1] : t;
+}
+
 function parseSheetData(values) {
   if (!values || values.length < 2) return [];
 
@@ -986,7 +1009,7 @@ function parseSheetData(values) {
 
     const items = [];
     if (itemsStr) {
-      const itemNames = itemsStr.split(',').map(i => i.trim()).filter(i => i);
+      const itemNames = itemsStr.split(',').map(i => fromSheetItemName(i.trim())).filter(i => i);
       const quantities = qtyStr.split(',').map(q => {
         const parsed = parseInt(q.trim());
         return isNaN(parsed) ? 1 : parsed;
@@ -1093,7 +1116,7 @@ function validateAndBuildOrderRow(body, orderNumber) {
     deliveryDate,
     orderNumber,
     String(lastName).trim(),
-    "'" + productNames.join(', '),
+    "'" + productNames.map(toSheetItemName).join(', '),
     "'" + quantities.join(', '),
     '', // Quantity of Individual — left blank; the product's SKU already encodes pack size
     (deliveryName || '').trim(),
