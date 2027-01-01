@@ -3174,7 +3174,24 @@ function cleanInstructions(text) {
           if (!measuring) { targetDoc.setLineWidth(0.3); targetDoc.line(leftMm, y, leftMm + textWidthMm, y); }
           y += app.mmFromPx('2px');
 
-          addWrapped(deliveryNameDisplay, cfg.fontSize, 'bold');
+          // Pickup name shrinks to fit on ONE line under the header (Jan 1,
+          // 2027): a full name like "Yehudis Nusbaum" wrapped onto two big
+          // lines on a real print. Steps the size down until it fits the
+          // column beside the QR, never below half the normal name size.
+          var nameSizePx = cfg.fontSize;
+          if (app.isPickupOrder(order)) {
+            targetDoc.setFont('FreeSansHebrew', 'bold');
+            var baseNamePx = parseInt(cfg.fontSize, 10);
+            var namePx = baseNamePx;
+            var minNamePx = Math.max(8, Math.round(baseNamePx * 0.5));
+            while (namePx > minNamePx) {
+              targetDoc.setFontSize(app.ptFromPx(namePx + 'px'));
+              if (targetDoc.getTextWidth(String(deliveryNameDisplay)) <= textWidthMm) break;
+              namePx--;
+            }
+            nameSizePx = namePx + 'px';
+          }
+          addWrapped(deliveryNameDisplay, nameSizePx, 'bold');
           // Product only renders here on fixed-height presets -- on the
           // continuous roll it's already drawn under the QR above.
           if (!itemUnderQr) addWrapped(productDisplay, cfg.productSize, 'bold');
