@@ -2095,6 +2095,17 @@ function cleanInstructions(text) {
         return name.replace(/\d+$/g, '').trim();
       },
 
+      // Pickup orders get labeled with the name of the person who ordered
+      // (column C) and no address (Jan 1, 2027) -- a pickup's "address" is
+      // just the store's pickup spot, which doesn't belong on the sticker.
+      isPickupOrder: function(order) {
+        return (order.pickupOrDelivery || '').toLowerCase().trim() === 'pickup';
+      },
+      labelNameFor: function(order) {
+        if (app.isPickupOrder(order)) return app.cleanLastName(order.lastName || '');
+        return (order.deliveredTo && order.deliveredTo.trim()) ? order.deliveredTo.trim() : app.cleanLastName(order.lastName);
+      },
+
       // Split address and city (handles both "123 Street City" and "123 StreetCity")
       splitAddress: function(fullAddress) {
         var parts = fullAddress.trim().split(' ');
@@ -3179,12 +3190,14 @@ function cleanInstructions(text) {
             if (itemUnderQr) return textWidthMm;
             return (y >= rightStackBottomMm) ? wideTextWidthMm : textWidthMm;
           }
+          if (addressLines.length) {
           y += app.mmFromPx('2px');
           if (!measuring) { targetDoc.setLineWidth(0.1); targetDoc.line(leftMm, y, leftMm + ruleWidthMm(), y); }
           y += app.mmFromPx('2px');
           addressLines.forEach(function(line) { addWrapped(line, cfg.addressSize, 'bold', 1.1); });
           y += app.mmFromPx('2px');
           if (!measuring) targetDoc.line(leftMm, y, leftMm + ruleWidthMm(), y);
+          }
 
           if (order.customerNote) {
             y += app.mmFromPx('2px');
@@ -3236,9 +3249,9 @@ function cleanInstructions(text) {
 
         orders.forEach(function(order) {
           if (!order.items) return;
-          var deliveryNameDisplay = (order.deliveredTo && order.deliveredTo.trim()) ? order.deliveredTo.trim() : app.cleanLastName(order.lastName);
-          var addressParts = app.splitAddress(order.address);
-          var addressLines = addressParts.city ? [addressParts.address, addressParts.city] : [addressParts.address];
+          var deliveryNameDisplay = app.labelNameFor(order);
+          var addressParts = app.splitAddress(order.address || '');
+          var addressLines = app.isPickupOrder(order) ? [] : (addressParts.city ? [addressParts.address, addressParts.city] : [addressParts.address]);
 
           // One physical label per UNIT of quantity, not per distinct
           // product line -- an item with quantity 2 needs two separate
@@ -4316,9 +4329,9 @@ function cleanInstructions(text) {
             // Delivery Name (who to hand it to) takes priority; falls back to
             // the customer's own name for the common case where nobody
             // filled in a separate delivery name (self-delivery).
-            var deliveryNameDisplay = (order.deliveredTo && order.deliveredTo.trim()) ? order.deliveredTo.trim() : app.cleanLastName(order.lastName);
-            var addressParts = app.splitAddress(order.address);
-            var addressHtml = addressParts.city ? (addressParts.address + '<br>' + addressParts.city) : addressParts.address;
+            var deliveryNameDisplay = app.labelNameFor(order);
+            var addressParts = app.splitAddress(order.address || '');
+            var addressHtml = app.isPickupOrder(order) ? '' : (addressParts.city ? (addressParts.address + '<br>' + addressParts.city) : addressParts.address);
 
             // One physical label per UNIT of quantity, not per distinct
             // product line -- see the matching comment in buildLabelsPdf
@@ -4350,7 +4363,7 @@ function cleanInstructions(text) {
                 '<div class="name">' + deliveryNameDisplay + '</div>' +
                 '<div class="product">' + productDisplay + '</div>' +
                 (item.specialInstructions ? '<div class="item-note">' + item.specialInstructions + '</div>' : '') +
-                '<div class="address">' + addressHtml + '</div>' +
+                (addressHtml ? '<div class="address">' + addressHtml + '</div>' : '') +
                 (order.customerNote ? '<div class="note" style="font-size:' + app.pickNoteFontPx(cfg, order.customerNote) + '">' + order.customerNote + '</div>' : '');
               if (forWord) {
                 // Word's HTML import kept breaking the QR image no matter
@@ -4520,9 +4533,9 @@ function cleanInstructions(text) {
         var html = css;
         orders.forEach(function(order) {
           if (!order.items) return;
-          var deliveryName = (order.deliveredTo && order.deliveredTo.trim()) ? order.deliveredTo.trim() : app.cleanLastName(order.lastName);
+          var deliveryName = app.labelNameFor(order);
           var parts = app.splitAddress(order.address || '');
-          var addrHtml = e(parts.address) + (parts.city ? '<br>' + e(parts.city) : '');
+          var addrHtml = app.isPickupOrder(order) ? '' : e(parts.address) + (parts.city ? '<br>' + e(parts.city) : '');
           var totalUnits = order.items.reduce(function(sum, it) {
             var q = parseInt(it.quantity, 10);
             return sum + (isNaN(q) || q < 1 ? 1 : q);
@@ -4543,7 +4556,7 @@ function cleanInstructions(text) {
                 '<div class="kl-hdr">BASKETS BY BLIMI</div>' +
                 '<div class="kl-name" dir="auto">' + e(deliveryName) + '</div>' +
                 (item.specialInstructions ? '<div class="kl-inst" dir="auto">' + e(item.specialInstructions) + '</div>' : '') +
-                '<div class="kl-addr" dir="auto">' + addrHtml + '</div>' +
+                (addrHtml ? '<div class="kl-addr" dir="auto">' + addrHtml + '</div>' : '') +
                 (order.customerNote ? '<div class="kl-note" dir="auto" style="font-size:' + app.pickNoteFontPx(cfg, order.customerNote) + '">' + e(order.customerNote) + '</div>' : '') +
               '</div>';
             }
